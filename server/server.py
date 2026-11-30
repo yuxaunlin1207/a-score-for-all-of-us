@@ -45,6 +45,8 @@ current_score = {
 page_number = 0
 
 audience_clients = set()    # every joined audience phone
+known_ids = set()           # phone IDs that joined; only these may come back after Start
+phone_ids = {}              # phone connection -> its saved ID
 piece_started = False
 
 # Voting state
@@ -52,6 +54,7 @@ vote_page = 0 # page audience is voting for
 voting_open = False
 choices = {} # phone connection->color chosen, color stops getting overwritten when time's up
 vote_timer = None
+vote_deadline = 0 # when the current vote closes (event loop's clock)
 
 # ============================================
 def countdown_seconds(text):
@@ -78,7 +81,7 @@ def send_vote_status():
     
 def open_vote(n):
     """Open the vote for page n on every phone, and schedule its end"""
-    global vote_page, voting_open, choices, vote_timer
+    global vote_page, voting_open, choices, vote_timer, vote_deadline
     if vote_timer is not None:
         vote_timer.cancel()                       # a jump replaces any running vote
     if not (1 <= n < len(TEXT_LINES)):           # no vote for the final page
@@ -93,7 +96,9 @@ def open_vote(n):
     seconds = countdown_seconds(TEXT_LINES[n - 1])
     broadcast(audience_clients, json.dumps({"type": "vote_open", "page": n,
               "text": TEXT_LINES[n - 1], "seconds": seconds}))
-    vote_timer = asyncio.get_running_loop().call_later(seconds, close_vote)
+    loop = asyncio.get_running_loop()
+    vote_deadline = loop.time() + seconds
+    vote_timer = loop.call_later(seconds, close_vote)
     send_vote_status()
     
 def close_vote():
@@ -126,7 +131,7 @@ def reset_piece():
 
 def send_room_status():
     """Tell console how many audience members joined and whether the piece started"""
-    status = {"type": "room", "joined": len(audience_clients), "started": piece_started}
+    status = {"type": "room", "joined": len(set(phone_ids.values())), "started": piece_started}
     broadcast(console_clients, json.dumps(status))
 
 def build_page(n, counts):
@@ -141,6 +146,19 @@ def build_page(n, counts):
     chord = generate_notes(counts, REGISTERS)
     return {"type": "score", "page": n, "text": TEXT_LINES[n - 1],
             "description": DESCRIPTIONS[n - 1], "chord": chord}
+
+async def catch_up(websocket):
+    """Send a (re)joining phone whatever is happening right now"""
+    if not piece_started:
+        return
+    if page_number == len(TEXT_LINES):
+        await websocket.send(json.dumps({"type": "final", "text": TEXT_LINES[-1]}))
+    elif voting_open:
+        remaining = vote_deadline - asyncio.get_running_loop().time()
+        await websocket.send(json.dumps({"type": "vote_open", "page": vote_page,
+                  "text": TEXT_LINES[vote_page - 1], "seconds": max(remaining, 0)}))
+    else:
+        await websocket.send(json.dumps({"type": "vote_closed"}))
 
 def show_final_on_phones():
     """On the final page, the phones show its text instead of a vote"""
@@ -167,12 +185,19 @@ async def handler(websocket):
         send_vote_status()
         
     elif role == "audience":
-        if piece_started:
+        phone_id = hello.get("id")
+        if not isinstance(phone_id, str) or not (1 <= len(phone_id) <= 64):
+            await websocket.close()                      # no valid ID: ignore
+            return
+        if piece_started and phone_id not in known_ids:
             await websocket.send(json.dumps({"type": "locked"}))
             await websocket.close()
             return
+        known_ids.add(phone_id)
         audience_clients.add(websocket)
+        phone_ids[websocket] = phone_id
         send_room_status()
+        await catch_up(websocket)
         
     try:
         async for raw in websocket:
@@ -217,13 +242,14 @@ async def handler(websocket):
             # for the phone's votes    
             elif role == "audience" and data["type"] == "vote":
                 if voting_open and data.get("color") in COLOR:
-                    choices[websocket] = data["color"]
+                    choices[phone_ids[websocket]] = data["color"]
                     send_vote_status()
             
     finally:
         score_clients.discard(websocket)
         console_clients.discard(websocket)
         audience_clients.discard(websocket)
+        phone_ids.pop(websocket, None)
         send_room_status()
         
 
@@ -232,3 +258,4 @@ async def main():
         await server.serve_forever()
 
 asyncio.run(main())
+

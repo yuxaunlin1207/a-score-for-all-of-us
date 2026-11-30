@@ -1,11 +1,15 @@
 "use strict";
 
-let socket = null;   // created only when an audience presses YES
+const ID_KEY = "scoreForAllOfUs.phoneId";   // where this phone's ID is saved
+let socket = null;
+let lockedOut = false;                      // true once the server says "locked"
 
 // Show only one screen, hide all the others
-const SCREENS = ["joinScreen", "declinedScreen", "waitScreen", 
+const SCREENS = ["joinScreen", "declinedScreen", "waitScreen",
                  "voteScreen", "listenScreen", "lockedScreen", "finalScreen"];
+let currentScreen = "joinScreen";
 function showScreen(id) {
+    currentScreen = id;
     for (const screen of SCREENS) {
         document.getElementById(screen).hidden = (screen !== id);
     }
@@ -27,42 +31,68 @@ function startCountdown(seconds) {
     }, 1000);
 }
 
-// YES - connect and join the room
-document.getElementById("yes").addEventListener("click", () => {
-    socket = new WebSocket(SERVER_URL);
+// This phone's ID: made once, remembered across reloads
+function getPhoneId() {
+    let id = localStorage.getItem(ID_KEY);
+    if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(ID_KEY, id);
+    }
+    return id;
+}
 
-    socket.addEventListener("open", () => {
-        socket.send(JSON.stringify({ type: "hello", role: "audience" }));
+// What to do with each message from the server
+function handleMessage(event) {
+    const message = JSON.parse(event.data);
+    if (message.type === "locked") {
+        lockedOut = true;
+        showScreen("lockedScreen");
+
+    } else if (message.type === "vote_open") {
+        document.getElementById("voteText").textContent = message.text;
+        for (const button of document.querySelectorAll(".color")) {
+            button.classList.remove("chosen"); // clear last page's choice
+        }
+        startCountdown(message.seconds);
+        showScreen("voteScreen");
+
+    } else if (message.type === "vote_closed") {
+        clearInterval(countdownTimer);
+        showScreen("listenScreen");
+
+    } else if (message.type === "reset") {
+        clearInterval(countdownTimer);
         showScreen("waitScreen");
-    });
 
-    socket.addEventListener("message", (event) => {
-        const message = JSON.parse(event.data);
-        if (message.type === "locked") {
-            showScreen("lockedScreen");
+    } else if (message.type === "final") {
+        clearInterval(countdownTimer);
+        document.getElementById("finalText").textContent = message.text;
+        showScreen("finalScreen");
+    }
+}
 
-        } else if (message.type === "vote_open") {
-            document.getElementById("voteText").textContent = message.text;
-            for (const button of document.querySelectorAll(".color")) {
-                button.classList.remove("chosen"); // clear last page's choice
-            }
-            startCountdown(message.seconds);
-            showScreen("voteScreen");
-
-        } else if (message.type === "vote_closed") {
-            clearInterval(countdownTimer);
-            showScreen("listenScreen");
-
-        } else if (message.type === "reset") {
-            clearInterval(countdownTimer);
+// Open (or reopen) the connection to the server
+function connect() {
+    if (socket && socket.readyState <= WebSocket.OPEN) {
+        return;                                // already connecting or connected
+    }
+    socket = new WebSocket(SERVER_URL);
+    socket.addEventListener("open", () => {
+        socket.send(JSON.stringify({ type: "hello", role: "audience", id: getPhoneId() }));
+        if (currentScreen === "joinScreen") {
             showScreen("waitScreen");
-        } else if (message.type === "final") {
-            clearInterval(countdownTimer);
-            document.getElementById("finalText").textContent = message.text;
-            showScreen("finalScreen");
         }
     });
-});
+    socket.addEventListener("message", handleMessage);
+    socket.addEventListener("close", () => {
+        if (!lockedOut) {
+            setTimeout(connect, 2000);         // try again in 2 seconds
+        }
+    });
+}
+
+// YES - join the room
+document.getElementById("yes").addEventListener("click", connect);
 
 // NO - never connect to the room
 document.getElementById("no").addEventListener("click", () => {
@@ -79,3 +109,13 @@ for (const button of document.querySelectorAll(".color")) {
         button.classList.add("chosen");
     });
 }
+
+// A phone that already joined (reload, or back to this tab) rejoins by itself
+if (localStorage.getItem(ID_KEY)) {
+    connect();
+}
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !lockedOut && localStorage.getItem(ID_KEY)) {
+        connect();
+    }
+});
