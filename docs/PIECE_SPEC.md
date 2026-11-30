@@ -49,7 +49,7 @@ The audience will always foresee the next line of text (text score) and vote for
 **For every page of score** (`n = 1; n < pageNum; n++`):
 
 0. During the very first vote, before page 1 exists, the iPads show an empty staff paper.
-1. Audience have a 10-15 sec countdown (determined by the number of characters in each line: 50 and less gives 10 sec, 100 and more gives 15 sec, scaled evenly in between) to select a color button to generate notes on page n. They see "What color do you associate with the following sentence?" and line n.
+1. Audience have a 15-25 sec countdown (determined by the number of characters in each line: 50 and less gives 15 sec, 100 and more gives 25 sec, scaled evenly in between) to select a color button to generate notes on page n. They see "What color do you associate with the following sentence?" and line n.
 2. I see "Audience voting completed!" and press X from the console to export the newly generated notation to the musicians' screens for them to play. Meanwhile the iPads show line n plus chord n, with a countdown for the audience to vote for pitches on the upcoming page. X can only be pressed after I see "Audience voting completed!" on my screen.
 3. The countdown ends, I wait to decide when to press X to export a new page of pitches for the iPads.
 

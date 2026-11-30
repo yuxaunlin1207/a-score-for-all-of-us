@@ -58,13 +58,13 @@ vote_deadline = 0 # when the current vote closes (event loop's clock)
 
 # ============================================
 def countdown_seconds(text):
-    """10 s for 50 characters or fewer, 15 s for 100 or more, scaled evenly between (PIECE_SPEC 5)"""
+    """15 s for 50 characters or fewer, 25 s for 100 or more, scaled evenly between (PIECE_SPEC 5)"""
     n = len(text)
     if n <= 50:
-        return 10
-    if n >= 100:
         return 15
-    return 10 + (n - 50) / 50 * 5
+    if n >= 100:
+        return 25
+    return 15 + (n - 50) / 50 * 10 # scale evenly in between
 
 def tally():
     """Count the current choices as {color: votes}"""
