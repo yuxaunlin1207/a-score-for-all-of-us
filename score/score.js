@@ -20,7 +20,10 @@ function drawScore(message) {
 
     const pageElement = document.getElementById("page");
     pageElement.textContent = `Page ${message.page}`;
-    
+
+    const descriptionElement = document.getElementById("description");
+    descriptionElement.textContent = message.description || "";
+
     // render + context
     const scoreDiv = document.getElementById("score");
     scoreDiv.innerHTML = ""; // clear the old score first
@@ -74,9 +77,9 @@ VexFlow.loadFonts('Bravura', 'Academico').then(() => {
     VexFlow.setFonts('Bravura', 'Academico');
     console.log("ready");
     drawScore({ type: "score", page: 0, text: "", chord: [] }); // so that I know empty page 
-                                                                // means failed loading, empty 
-                                                                // staff in next page means 
-                                                                // failed connection
+    // means failed loading, empty 
+    // staff in next page means 
+    // failed connection
     const socket = new WebSocket(SERVER_URL);
     socket.addEventListener("open", () => { // say hello
         socket.send(JSON.stringify({ type: "hello", role: "score" }));

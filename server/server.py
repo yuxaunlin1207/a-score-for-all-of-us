@@ -134,7 +134,7 @@ def build_page(n, counts):
     if n == 0:
         return {"type": "score", "page": 0, "text": "", "description": "", "chord": []}
     
-    if n == line(TEXT_LINES):  # final page, text only, no notes
+    if n == len(TEXT_LINES):  # final page, text only, no notes
         return {"type": "score", "page": n, "text": TEXT_LINES[n - 1],
                 "description": DESCRIPTIONS[n - 1], "chord": []}
     
