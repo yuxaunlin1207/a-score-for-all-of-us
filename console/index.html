@@ -5,32 +5,52 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>A Score for All of Us - Console</title>
         <link rel="icon" href="data:,">
+        <link rel="stylesheet" href="style.css">
     </head>
     <body>
         <h1>Console</h1>
 
-        <p id="status">Not connected</p>
-        
-        <p id="room"></p>
-        <button id="start">Start Piece</button>
-        <button id="reset">Reset</button>
-        
-        <p id="voting"></p>
-        <label><input type="checkbox" id="override"> Override: use my typed counts 
+        <section>
+            <h2>Now</h2>
+            <p id="status">Not connected</p>
+            <p id="room"></p>
+        </section>
+
+        <section>
+            <h2>Room</h2>
+            <div class="row">
+                <button id="start">Start Piece</button>
+                <button id="reset" class="danger">Reset</button>
+            </div>
+        </section>
+
+        <section>
+            <h2>Voting</h2>
+            <p id="voting"></p>
+            <label class="check"><input type="checkbox" id="override"> Override: use my typed counts
                                                      instead of the audience's votes
-        </label>
+            </label>
 
-        <label>Red <input type="number" id="Red" min="0" value="0"></label>
-        <label>Orange <input type="number" id="Orange" min="0" value="0"></label>
-        <label>Yellow <input type="number" id="Yellow" min="0" value="0"></label>
-        <label>Green <input type="number" id="Green" min="0" value="0"></label>
-        <label>Blue <input type="number" id="Blue" min="0" value="0"></label>
-        <label>Indigo <input type="number" id="Indigo" min="0" value="0"></label>
-        <label>Violet <input type="number" id="Violet" min="0" value="0"></label>
+            <div class="colors">
+                <label class="red">Red <input type="number" id="Red" min="0" value="0"></label>
+                <label class="orange">Orange <input type="number" id="Orange" min="0" value="0"></label>
+                <label class="yellow">Yellow <input type="number" id="Yellow" min="0" value="0"></label>
+                <label class="green">Green <input type="number" id="Green" min="0" value="0"></label>
+                <label class="blue">Blue <input type="number" id="Blue" min="0" value="0"></label>
+                <label class="indigo">Indigo <input type="number" id="Indigo" min="0" value="0"></label>
+                <label class="violet">Violet <input type="number" id="Violet" min="0" value="0"></label>
+            </div>
+        </section>
 
-        <button id="next">X: next page</button>
-        <label>Page <input type="number" id="pageInput" min="0" value="0"></label>
-        <button id="goTo">Go to page</button>
+        <section>
+            <h2>Pages</h2>
+            <div class="row">
+                <button id="next" class="primary">X: next page</button>
+                <span class="spacer"></span>
+                <label>Page <input type="number" id="pageInput" min="0" value="0"></label>
+                <button id="goTo">Go to page</button>
+            </div>
+        </section>
 
         <script src="../config.js"></script>
         <script src="console.js"></script>
