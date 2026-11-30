@@ -14,14 +14,34 @@ CONSOLE_KEY = os.environ.get("CONSOLE_KEY")
 HERE = Path(__file__).parent # the folder this .py file lives in
 TEXT_SCORE_FILE = HERE/"text_score.txt" # joins the paths
 
-# Read the text score once at startup, one page per non-blank line
-raw_lines = TEXT_SCORE_FILE.read_text(encoding="utf-8").splitlines()
-TEXT_LINES = [line for line in raw_lines if line.strip()]   # skip blank lines
+# Read the text score once at startup.
+# Each non-blank line is one page's audience text; a line starting with "~"
+# is the sound description for the page above it (optional).
+PAGES = []
+for line in TEXT_SCORE_FILE.read_text(encoding="utf-8").splitlines():
+    line = line.strip()
+    if not line:
+        continue                                      # skip blank lines
+    if line.startswith("~"):
+        if PAGES:
+            PAGES[-1]["description"] = line[1:].strip()
+        else:
+            print("ignored a description before the first page:", line)
+        continue
+    PAGES.append({"text": line, "description": ""})
+TEXT_LINES = [page["text"] for page in PAGES]
+DESCRIPTIONS = [page["description"] for page in PAGES]
 
 REGISTERS = get_registers() # once per run: PIECE_SPEC 6.3
 score_clients = set()       # every connected score page
 console_clients = set()     # every connected console page
-current_score = {"type": "score", "page": 0, "text": "", "chord": []}   # page 0 = empty staff
+current_score = {
+    "type": "score",
+    "page": 0,
+    "text": "",
+    "description": "",
+    "chord": []
+    }   # page 0 = empty staff
 page_number = 0
 
 audience_clients = set()    # every joined audience phone
@@ -112,9 +132,10 @@ def send_room_status():
 def build_page(n, counts):
     """Build the score message for page n (0 = empty staff)"""
     if n == 0:
-        return {"type": "score", "page": 0, "text": "", "chord": []}
+        return {"type": "score", "page": 0, "text": "", "description": "", "chord": []}
     chord = generate_notes(counts, REGISTERS)
-    return {"type": "score", "page": n, "text": TEXT_LINES[n - 1], "chord": chord}
+    return {"type": "score", "page": n, "text": TEXT_LINES[n - 1],
+            "description": DESCRIPTIONS[n - 1], "chord": chord}
 
 async def handler(websocket):
     global current_score, page_number, piece_started
