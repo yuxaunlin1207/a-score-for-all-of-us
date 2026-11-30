@@ -4,7 +4,7 @@ let socket = null;   // created only when an audience presses YES
 
 // Show only one screen, hide all the others
 const SCREENS = ["joinScreen", "declinedScreen", "waitScreen", 
-                 "voteScreen", "listenScreen", "lockedScreen"];
+                 "voteScreen", "listenScreen", "lockedScreen", "finalScreen"];
 function showScreen(id) {
     for (const screen of SCREENS) {
         document.getElementById(screen).hidden = (screen !== id);
@@ -52,9 +52,14 @@ document.getElementById("yes").addEventListener("click", () => {
         } else if (message.type === "vote_closed") {
             clearInterval(countdownTimer);
             showScreen("listenScreen");
+
         } else if (message.type === "reset") {
             clearInterval(countdownTimer);
             showScreen("waitScreen");
+        } else if (message.type === "final") {
+            clearInterval(countdownTimer);
+            document.getElementById("finalText").textContent = message.text;
+            showScreen("finalScreen");
         }
     });
 });

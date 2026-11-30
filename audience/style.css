@@ -93,3 +93,10 @@ button {
     outline-offset: 3px;
     transform: scale(1.05);
 }
+
+/* Final page: the ending words, as large as the screen allows. */
+#finalText {
+    font-size: 3rem;
+    font-weight: 600;
+    margin: 3rem 0;
+}

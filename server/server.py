@@ -81,7 +81,7 @@ def open_vote(n):
     global vote_page, voting_open, choices, vote_timer
     if vote_timer is not None:
         vote_timer.cancel()                       # a jump replaces any running vote
-    if not (1 <= n <= len(TEXT_LINES)):           # no line left to vote on
+    if not (1 <= n < len(TEXT_LINES)):           # no vote for the final page
         voting_open = False
         vote_page = 0
         broadcast(audience_clients, json.dumps({"type": "vote_closed"}))
@@ -133,10 +133,20 @@ def build_page(n, counts):
     """Build the score message for page n (0 = empty staff)"""
     if n == 0:
         return {"type": "score", "page": 0, "text": "", "description": "", "chord": []}
+    
+    if n == line(TEXT_LINES):  # final page, text only, no notes
+        return {"type": "score", "page": n, "text": TEXT_LINES[n - 1],
+                "description": DESCRIPTIONS[n - 1], "chord": []}
+    
     chord = generate_notes(counts, REGISTERS)
     return {"type": "score", "page": n, "text": TEXT_LINES[n - 1],
             "description": DESCRIPTIONS[n - 1], "chord": chord}
 
+def show_final_on_phones():
+    """On the final page, the phones show its text instead of a vote"""
+    if page_number == len(TEXT_LINES):
+        broadcast(audience_clients, json.dumps({"type": "final", "text": TEXT_LINES[-1]}))
+        
 async def handler(websocket):
     global current_score, page_number, piece_started
     hello = json.loads(await websocket.recv())
@@ -181,6 +191,7 @@ async def handler(websocket):
                 current_score = build_page(page_number, counts)
                 broadcast(score_clients | console_clients, json.dumps(current_score))
                 open_vote(page_number + 1)
+                show_final_on_phones()
                 
             elif role == "console" and data["type"] == "go_to_page":
                 target_page = data["page"]
@@ -193,6 +204,7 @@ async def handler(websocket):
                 
                 if piece_started:
                     open_vote(page_number + 1)
+                    show_final_on_phones()
             
             elif role == "console" and data["type"] == "start_piece":
                 piece_started = True
