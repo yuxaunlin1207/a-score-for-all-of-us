@@ -50,6 +50,15 @@ button {
 #yes { background: var(--fg); color: var(--bg); }
 #no  { background: transparent; color: var(--fg); }
 
+/* Vote prompt: the first thing anyone sees. Scales with the screen width. */
+#pickPrompt {
+    font-size: clamp(2.25rem, 11vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    margin: 0 0 1rem;
+}
+
 /* Vote screen: the sentence is the focus; instructions stay in the background. */
 .instructions {
     font-size: 0.9rem;
@@ -57,10 +66,10 @@ button {
 }
 
 #voteText {
-    font-size: 1.75rem;
-    line-height: 1.3;
-    font-weight: 500;
-    margin: 1.25rem 0;
+    font-size: clamp(1.6rem, 7vw, 2.25rem);
+    line-height: 1.25;
+    font-weight: 600;
+    margin: 0 0 1rem;
 }
 
 #countdown {
