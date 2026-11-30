@@ -125,6 +125,13 @@ def reset_piece():
     current_score = build_page(0, {})
     broadcast(score_clients | console_clients, json.dumps(current_score))
     broadcast(audience_clients, json.dumps({"type": "reset"}))
+    
+    known_ids.clear() # forget every IDs
+    for phone in list(audience_clients):
+        asyncio.get_running_loop().create_task(phone.close())
+    audience_clients.clear()
+    phone_ids.clear()
+    
     send_room_status()
     send_vote_status()
     print("piece reset")
@@ -241,7 +248,7 @@ async def handler(websocket):
                 
             # for the phone's votes    
             elif role == "audience" and data["type"] == "vote":
-                if voting_open and data.get("color") in COLOR:
+                if voting_open and websocket in phone_ids and data.get("color") in COLOR:
                     choices[phone_ids[websocket]] = data["color"]
                     send_vote_status()
             

@@ -2,7 +2,7 @@
 
 const ID_KEY = "scoreForAllOfUs.phoneId";   // where this phone's ID is saved
 let socket = null;
-let lockedOut = false;                      // true once the server says "locked"
+let autoReconnect = true;                   // false after "locked" or "reset": wait for YES
 
 // Show only one screen, hide all the others
 const SCREENS = ["joinScreen", "declinedScreen", "waitScreen",
@@ -45,7 +45,8 @@ function getPhoneId() {
 function handleMessage(event) {
     const message = JSON.parse(event.data);
     if (message.type === "locked") {
-        lockedOut = true;
+        autoReconnect = false;
+        localStorage.removeItem(ID_KEY);       // never really joined: forget the ID
         showScreen("lockedScreen");
 
     } else if (message.type === "vote_open") {
@@ -62,7 +63,10 @@ function handleMessage(event) {
 
     } else if (message.type === "reset") {
         clearInterval(countdownTimer);
-        showScreen("waitScreen");
+        autoReconnect = false;
+        localStorage.removeItem(ID_KEY);       // the room starts over: press YES again
+        socket.close();
+        showScreen("joinScreen");
 
     } else if (message.type === "final") {
         clearInterval(countdownTimer);
@@ -85,14 +89,17 @@ function connect() {
     });
     socket.addEventListener("message", handleMessage);
     socket.addEventListener("close", () => {
-        if (!lockedOut) {
+        if (autoReconnect) {
             setTimeout(connect, 2000);         // try again in 2 seconds
         }
     });
 }
 
 // YES - join the room
-document.getElementById("yes").addEventListener("click", connect);
+document.getElementById("yes").addEventListener("click", () => {
+    autoReconnect = true;
+    connect();
+});
 
 // NO - never connect to the room
 document.getElementById("no").addEventListener("click", () => {
@@ -115,7 +122,7 @@ if (localStorage.getItem(ID_KEY)) {
     connect();
 }
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !lockedOut && localStorage.getItem(ID_KEY)) {
+    if (!document.hidden && autoReconnect && localStorage.getItem(ID_KEY)) {
         connect();
     }
 });
